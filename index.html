@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Mood Tracker</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --card-bg: #1C1C1E;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            height: 100vh;
+            height: 100svh; /* Safari fix */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 40px 20px 30px 20px;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .counter-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #8E8E93;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        #display {
+            font-size: 120px;
+            font-weight: 200;
+            font-variant-numeric: tabular-nums;
+            /* Ensure smooth transition for color and the new glow layers */
+            transition: color 0.3s ease, text-shadow 0.3s ease, transform 0.1s;
+        }
+
+        .controls {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            border: none;
+            border-radius: 20px;
+            padding: 25px 0;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: scale(0.96);
+            filter: brightness(0.8);
+        }
+
+        button span.sub-text {
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+
+        #btn-sub {
+            background: var(--card-bg);
+            color: #30D158; 
+            border: 2px solid #30D158;
+        }
+
+        #btn-add {
+            background-color: #FF3B30; 
+            color: white;
+        }
+
+        #btn-reset {
+            background: transparent;
+            color: #636366;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 15px;
+            width: auto;
+            align-self: center;
+            box-shadow: none;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="counter-container">
+        <h1>Current Load</h1>
+        <div id="display">0</div>
+    </div>
+
+    <div class="controls">
+        <button id="btn-sub">
+            -1
+            <span class="sub-text">Settle Down</span>
+        </button>
+
+        <button id="btn-add">
+            +1
+            <span class="sub-text">Frustrated</span>
+        </button>
+    </div>
+
+    <button id="btn-reset">Reset Count</button>
+
+    <script>
+        const display = document.getElementById('display');
+        const btnAdd = document.getElementById('btn-add');
+        const btnSub = document.getElementById('btn-sub');
+        const btnReset = document.getElementById('btn-reset');
+
+        let count = parseInt(localStorage.getItem('angerCount')) || 0;
+        updateDisplay();
+
+        function updateDisplay() {
+            display.textContent = count;
+            localStorage.setItem('angerCount', count);
+
+            // --- Dynamic Glow Logic ---
+            if (count === 0) {
+                // Pure White, subtle clean glow
+                display.style.color = '#ffffff';
+                display.style.textShadow = '0 0 15px rgba(255,255,255,0.3)';
+            } else {
+                // Heat Map Logic
+                const maxStress = 15; 
+                let percent = Math.min(count, maxStress) / maxStress;
+
+                // HSL: 120 (Green) -> 0 (Red)
+                const hue = 120 - (percent * 120);
+                
+                // 1. The Text Color itself (bright center)
+                display.style.color = `hsl(${hue}, 100%, 75%)`;
+                
+                // Glow Calculation scaling
+                // Tight blur scales slowly, wide blur scales fast
+                const tightBlur = count + 5; 
+                const wideBlur = (count * 3) + 15; 
+
+                // 2. Layered Shadows for intense glow effect
+                // Layer 1: Tight, bright halo
+                const tightGlow = `0 0 ${tightBlur}px hsl(${hue}, 100%, 60%)`;
+                // Layer 2: Wide, atmospheric spill (darker, more saturated)
+                const wideGlow = `0 0 ${wideBlur}px hsl(${hue}, 100%, 45%)`;
+                
+                // Combine layers with comma
+                display.style.textShadow = `${tightGlow}, ${wideGlow}`;
+            }
+
+            display.style.transform = "scale(1.1)";
+            setTimeout(() => display.style.transform = "scale(1)", 100);
+        }
+
+        btnAdd.addEventListener('click', (e) => {
+            e.preventDefault(); 
+            count++;
+            updateDisplay();
+            if (window.navigator && window.navigator.vibrate) navigator.vibrate(15);
+        });
+
+        btnSub.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (count > 0) {
+                count--;
+                updateDisplay();
+                if (window.navigator && window.navigator.vibrate) navigator.vibrate(5);
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            if(confirm("Clear the slate for today?")) {
+                count = 0;
+                updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
